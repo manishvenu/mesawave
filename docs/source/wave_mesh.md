@@ -104,7 +104,8 @@ The zones for okeanos_mesh are listed in `okeanos_meshes/shapefiles/zones.yaml` 
 
 Node counts and costs are estimates from each version's spacing file (one node per √3/2·dx² of
 ocean), projected from `wu025r005`'s measured cost with MESACLIP forcing at 600 s. A built mesh can
-differ: the one mesh built from `v0.02` has 7% more nodes than its estimate.
+differ: the mesh built from `v0.02` has 7% more nodes than its estimate, the one from `v0.1.0` 13% more
+(below).
 
 | Version | What changed | Nodes | Core-hours per sim. year | Of budget |
 |---|---|---|---|---|
@@ -113,8 +114,38 @@ differ: the one mesh built from `v0.02` has 7% more nodes than its estimate.
 | `v0.03` | All storm-track regions | 2.24M | 124k | 113% |
 | `v0.04` | Smoothed storm-track outlines; no seamount refinement | 2.17M | 120k | 109% |
 | `v0.05` | Spacing grows faster away from coasts and islands; US coasts at 5 km (continental US, Hawaii, Alaska; not yet the Caribbean) | 1.31M | 73k | 66% |
-| `v0.1.0` | Storm-track regions from IBTrACS (above), with the zones cut so none overlap; US coasts follow the shelf (adds Puerto Rico and the US Virgin Islands); all coasts at 10 km. At the edge of the storm-track regions, spacing jumps from 12 to 25 km within 10–20 km | 1.35M | 75k | 68% |
-| `v0.1.1` | As `v0.1.0`, with storm-track regions from MESACLIP's own storms (above): the open Gulf of Mexico and Caribbean go back to 25 km, and the region reaches the Aleutians. The same sharp 12-to-25 km edge as `v0.1.0` | 1.39M | 77k | 70% |
+| `v0.1.0` | Storm-track regions from IBTrACS (above), with the zones cut so none overlap; US coasts follow the shelf (adds Puerto Rico and the US Virgin Islands); all coasts at 10 km. The spacing file steps from 12 to 25 km at the edge of the storm-track regions; the built mesh ramps (below) | 1.35M | 75k | 68% |
+| `v0.1.0` built | The mesh okeanos_mesh made from `v0.1.0` | 1.53M | 85k | 77% |
+| `v0.1.1` | As `v0.1.0`, with storm-track regions from MESACLIP's own storms (above): the open Gulf of Mexico and Caribbean go back to 25 km, and the region reaches the Aleutians. The same step at the region edge in the spacing file | 1.39M | 77k | 70% |
 
 For comparison, Ali's `wu025r004` has 1.67M nodes (93k core-hours projected the same way) and the
 earlier in-house `wu025r005` 1.29M (71k measured).
+
+### `v0.1.0`, built
+
+The first full mesh of the `v0.1` series (2026-12-07): 1,530,868 nodes and 3.0 million triangles,
+13% more nodes than the spacing file's estimate. Its median spacing is 11.8 km, and 90% of the
+triangles are between 5.2 and 26.7 km. Triangle quality is good (median 0.97, worst 0.57, on a scale
+where 1 is equilateral).
+
+**The storm-region edge is smoothed.** The spacing file steps from 12 to 25 km at the edge; the mesh
+keeps 12 km up to the edge and then grows to 24 km over about 100 km outside it (13 km at 5 km out,
+20 km at 55 km). That is about 0.15 km of spacing per km at first, as steep as the ramps in
+`wu025r005`; Ali's mesh mostly changes by less than 0.05. Measured on open ocean only (more than
+400 km from coasts, outside the US and Alaska boxes):
+
+![Spacing across the storm-region edge in the built v0.1.0 mesh](images/v0.1.0_storm_edge_grading.png)
+
+The darker patches outside the region on the map (near the Azores and along the Mid-Atlantic Ridge)
+are seamount and ridge refinement.
+
+Smaller findings:
+
+- **No hole at the North Pole.** A node sits 1.7 km from the pole. `wu025r005` blew up at a node
+  0.4 km from the pole, under ERA5 winds and under MESACLIP's before WW3's ice physics was on; with
+  it on, MESACLIP's sea ice kept the pole calm.
+- 346 triangles are smaller than 3 km; the smallest, 0.8 km, is in 1.4 m of water at Port Royal
+  Sound, South Carolina. With the implicit solver they do not shorten the timestep.
+- 102 nodes at 0 m depth lie inside Antarctica, away from the coast.
+
+A 5-day test with MESACLIP forcing (September 2000, 18 Derecho nodes) was submitted on 2026-12-07.
