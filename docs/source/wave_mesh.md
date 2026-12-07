@@ -20,7 +20,7 @@ versions tried so far. Each version is checked for node count, projected cost an
 
 | Zone | Spacing |
 |---|---|
-| All coasts | 7 km at the coastline |
+| All coasts | 10 km at the coastline |
 | US coasts | 5 km at the coast and over the continental shelf next to it (shallower than about 200 m). Spacing grows slowly across wide shelves (about 7 km at 100 km offshore) and faster over deep water, reaching 25 km about 150 km offshore. Islands that drop straight into deep water, such as Hawaii, get about 6–7 km at the shoreline. Continental US, Alaska, Hawaii, Puerto Rico and the US Virgin Islands. |
 | Tropical-cyclone regions | 12 km inside the region |
 
@@ -59,6 +59,15 @@ longitude-latitude boxes, each with its own spacing limits. MESAWAVE uses that f
 storm-track regions and the US coasts. okeanos_mesh already handles coastal refinement, islands,
 straits and seamounts; the storm-track regions are the part MESAWAVE supplies.
 
+**Zones are plain areas that must not overlap** (2026-12-07). okeanos_mesh grades the spacing inside
+each zone itself (the US coasts follow the shelf), so a zone only needs an outline and its spacing
+limits. Where two zones overlap, only one zone's limits apply: an earlier `v0.1.0` lost the 5 km US
+coast inside the storm-track regions, and another lost the 12 km storm-track regions inside the US
+boxes. So the US boxes are cut along the storm-track regions, by
+[`okeanos_meshes/tools/zone_shapefiles.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/zone_shapefiles.py):
+US coasts outside the regions get 5–25 km, US coasts inside them 5–12 km, and the rest of the
+regions 12 km.
+
 ## Versions
 
 Node counts and costs are estimates from each version's spacing file (one node per √3/2·dx² of
@@ -72,8 +81,8 @@ differ: the one mesh built from `v0.02` has 7% more nodes than its estimate.
 | `v0.03` | All storm-track regions | 2.24M | 124k | 113% |
 | `v0.04` | Smoothed storm-track outlines; no seamount refinement | 2.17M | 120k | 109% |
 | `v0.05` | Spacing grows faster away from coasts and islands; US coasts at 5 km (continental US, Hawaii, Alaska; not yet the Caribbean) | 1.31M | 73k | 66% |
-| `v0.1.0` | Storm-track regions from IBTrACS (above); open ocean at about 18 km, not 25 km. Where the storm-track region overlaps the US Gulf and Atlantic coasts, it replaces the 5 km band with 12 km | 1.78M | 99k | 90% |
-| `v0.1.1` | For comparison, storm-track regions from MESACLIP's own tracks: 20 regions, 27.4 million km², with almost no refinement in the western North Pacific, Bay of Bengal or Coral Sea, and some in the South Atlantic. Open ocean back to 25 km; the 5 km US band is kept inside the storm-track regions | 1.22M | 68k | 62% |
+| `v0.1.0` | Storm-track regions from IBTrACS (above), with the zones cut so none overlap; US coasts follow the shelf (adds Puerto Rico and the US Virgin Islands); all coasts at 10 km. At the edge of the storm-track regions, spacing jumps from 12 to 25 km within 10–20 km | 1.35M | 75k | 68% |
+| `v0.1.1` | For comparison, storm-track regions from MESACLIP's own tracks: 20 regions, 27.4 million km², with almost no refinement in the western North Pacific, Bay of Bengal or Coral Sea, and some in the South Atlantic. Spacing ramps from 12 to 25 km over about 100 km outside the regions | 1.22M | 68k | 62% |
 
 For comparison, Ali's `wu025r004` has 1.67M nodes (93k core-hours projected the same way) and the
 earlier in-house `wu025r005` 1.29M (71k measured).

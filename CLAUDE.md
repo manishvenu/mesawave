@@ -56,8 +56,9 @@ output through CESM's data models (CDEPS). The full plan is
   estimated as one per √3/2·dx² of ocean) submits one Derecho develop job per mesh that runs `tools/report.py` (nodes, spacing,
   checks, projected cost, the "yellow plot" `mesh_overview.png`, a table of all meshes) and `tools/stage.sh` (WW3
   and CESM inputs). `tools/compare_ww3_hs.py A_HIST_DIR B_HIST_DIR POINTS_LIST [OUT.png]` compares `HS` of two WW3
-  runs on any meshes. `shapefiles/` (from `tools/storm_shapefiles.py`) has the tropical-cyclone regions, with and
-  without the hull step, and the storm tracks. Claude only analyses the meshes dropped there; it never looks for, opens or
+  runs on any meshes. `shapefiles/` has `zones.yaml` (the refinement zones okeanos_mesh applies) and its
+  shapefiles, from `tools/storm_shapefiles.py` and `tools/zone_shapefiles.py`. **Zones must not overlap** (2026-12-07):
+  where two did, okeanos_mesh applied only one zone's limits, so `zone_shapefiles.py` cuts them apart. Claude only analyses the meshes dropped there; it never looks for, opens or
   asks about whatever made them. `okeanos_meshes/README.md` has the commands. Data is on
   `/glade/work/manishrv/ww3_mesh/okeanos_meshes/` (home is near its 100 GB quota).
 - `archive/oceanmesh2d/`: the OceanMesh2D route (wu025r005, handed over by Alper Altuntas 2026-11-10),

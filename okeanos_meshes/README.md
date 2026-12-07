@@ -10,11 +10,11 @@ Drop a mesh in `meshes/`, run `analyze.sh` on it, and read the report. Claude on
 | `analyze.sh` | The one command: report and CESM staging for each mesh. |
 | `reports/NAME/` | `report.txt`, `report.json`, `mesh_overview.png` (the yellow plot), `analyze.log`. A link to `.../okeanos_meshes/reports`. |
 | `/glade/work/manishrv/ww3_mesh/okeanos_meshes/grid_inp/NAME/` | What CESM reads: `mod_def.ww3`, `NAME_ESMFmesh.nc`, the namelists, a copy of the mesh. |
-| `shapefiles/` | The tropical-cyclone regions and storm tracks, to apply to a mesh. A link to `.../okeanos_meshes/shapefiles`. |
+| `shapefiles/` | `zones.yaml` (the refinement zones for okeanos_mesh) and its shapefiles. A link to `.../okeanos_meshes/shapefiles`. |
 | `tools/report.py`, `tools/stage.sh` | The two steps `analyze.sh` runs. |
 | `tools/compare_ww3_hs.py` | Wave height of two runs, on any meshes. |
 | `tools/plot_ww3_unstr.py` | The yellow plot, and wave-height maps from a run. |
-| `tools/storm_shapefiles.py` | Makes `shapefiles/`. |
+| `tools/storm_shapefiles.py`, `tools/zone_shapefiles.py` | Make the storm-track regions, then the zones `zones.yaml` uses. |
 | `tools/ww3_msh_to_esmf.py`, `tools/derecho_ww3_env.sh`, `tools/grid_inp_template` | Used by `stage.sh`: the coupler's mesh, the module environment, and the `ww3_grid` program and namelists (a link to `/glade/work/manishrv/ww3_mesh/tools/grid_inp_template`). |
 
 Data lives on `/glade/work` because each full-size mesh is ~180 MB and its staged files ~1 GB.
@@ -97,33 +97,31 @@ $PY okeanos_meshes/tools/plot_ww3_unstr.py RUNDIR --mesh okeanos_meshes/meshes/N
 `compare_ww3_hs.py` gives bias and RMS on 0.5° cells (any two meshes), at every node (same mesh), and at the nearest
 node to each of Ali's 638 points (buoys and more).
 
-## Storm-track shapefiles
+## Zones and shapefiles
 
-`shapefiles/` (WGS84 longitude-latitude, made by `tools/storm_shapefiles.py`):
+`shapefiles/zones.yaml` lists the refinement zones okeanos_mesh applies; copy it and the shapefiles it names
+(`.shp .shx .dbf .prj .cpg`). Zones are general areas with limits: okeanos_mesh does the grading inside them (the US
+coasts follow the shelf). **No two zones may overlap:** where they did, only one zone's limits applied (the first
+`v0.1.0` lost the 5 km US coast inside the storm regions, the later ones the 12 km storm regions inside the US boxes).
+`tools/zone_shapefiles.py [REGIONS]` cuts the US boxes along the storm regions and checks the result.
 
 | File | What |
 |---|---|
-| `tc_regions_hull` | The 12 km tropical-cyclone regions `wu025r005` used (9 polygons, 74M km² including land). |
-| `tc_regions_nohull` | The same regions before the convex-hull step (11 polygons, 51M km²), so they stay within 1,000 km of the coast in the North Atlantic and 500 km elsewhere; the hulls reach ~2,000 km out in the central Atlantic. |
-| `tc_regions_smooth` | The no-hull regions with smoother outlines (1° Gaussian blur of each mask, contoured): 11 polygons, 532 vertices against 1,061, 50.6M km² (0.6M added in notches, 1.2M trimmed off corners and spikes). |
-| `storm_tracks` | The 3,803 storm tracks behind them (fields `sid`, `name`, `season`, `basin`, `maxwind_kt`). |
-| `north_atlantic/` | One region to start with: `tc_region_hull` (1 polygon, 25.8M km²), `tc_region_nohull` (2: the main region, 15.0M km², and the Cape Verde one, 1.0M km²), `tc_region_smooth` (2, 15.9M km², 115 vertices) and `storm_tracks` (595 storms that start in the North Atlantic), from North Atlantic storms only. In `tc_regions_hull` this region is merged with the east Pacific off Mexico, where the two hulls overlap. |
+| `us_boxes` | The US boxes (continental US, Hawaii, Puerto Rico and the US Virgin Islands) outside the storm regions: 5–25 km. |
+| `us_boxes_storm` | The US boxes inside the storm regions: 5–12 km. |
+| `tc_regions_zone` | The storm regions outside the US boxes: 12 km. The Alaska boxes meet no storm region and stay boxes. |
+| `tc_regions_smooth` | The IBTrACS storm-track regions (11 polygons, 532 vertices, 50.6M km²), from `tools/storm_shapefiles.py`. |
+| `tc_regions_mesaclip_smooth` | The same from MESACLIP's own tracks (20 polygons, 27.4M km²); its script is not in the repo. |
+| `old/` | Earlier zones: the overlapping boxes and overlap zone (`v0.1.0` before 13:00), and fixed-distance US rings (`old/rings/`, 13:10 `v0.1.0`; they overrode the shelf grading). |
 
-Cost of 12 km inside each set, added to `mesawave_v0.01`'s dx without a ramp (as `v0.02` did; this reproduces `v0.02`
-to 150 nodes): North Atlantic no-hull +43k nodes, all regions no-hull +82k (smooth +81k), hull +166k.
-
-How the regions are made: IBTrACS 1980–2024, track points of tropical systems at 34 kt or more (US agency wind, else
-WMO); 0.5° cells where at least 0.5 such storms a year pass within 300 km (North Atlantic storms counted apart);
-gaps closed; ~100 km margin added all round; cut at 1,000 km from the coast in the North Atlantic and 500 km
-elsewhere; small patches dropped and holes filled; then, for the hull version, each region replaced by its convex
-hull. `wu025r005` put 12 km spacing inside the regions, growing to 25 km about 90 km outside. The tracks are the runs
-of qualifying track points, so a storm's weak or extratropical stretches are left out, and 110 storms with a single
-qualifying point have no line.
+How the IBTrACS regions are made: IBTrACS 1980–2024, track points of tropical systems at 34 kt or more (US agency
+wind, else WMO); 0.5° cells where at least 0.5 such storms a year pass within 300 km (North Atlantic storms counted
+apart); gaps closed; ~100 km margin added all round; cut at 1,000 km from the coast in the North Atlantic and 500 km
+elsewhere; small patches dropped and holes filled; outlines smoothed (1° Gaussian blur of each mask, contoured).
+12 km inside them adds about 81k nodes to a 25 km mesh.
 
 ## Other tools
 
 In `archive/oceanmesh2d/tools/`, from the OceanMesh2D route: `grading_compare.py` (how fast spacing changes, "is
 one smoother?") and `polar_hole.py` (cuts the mesh north of a latitude) read any Gmsh mesh; `defect_compare.py` and
-`quality_compare.py` (5/7-neighbour nodes, triangle shape) need `msh_to_ptb.py` first and the old size raster. The
-US 5 km coastal bands `wu025r005` used are in `/glade/work/manishrv/ww3_mesh/mesawave_mesh/regions/nests_na1000_ot500_hull.geojson`
-(`kind: us`), not yet as shapefiles.
+`quality_compare.py` (5/7-neighbour nodes, triangle shape) need `msh_to_ptb.py` first and the old size raster. 
