@@ -3,8 +3,8 @@ Print all MESACLIP variables available in GDEX for a given member,
 with units and long_name from the NetCDF metadata.
 
 Usage:
-    python code/describe_mesaclip_variables.py
-    python code/describe_mesaclip_variables.py --case b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.005
+    python mesaclip_cdeps/describe_mesaclip_variables.py
+    python mesaclip_cdeps/describe_mesaclip_variables.py --case b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.005
 """
 
 import argparse

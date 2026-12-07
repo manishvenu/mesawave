@@ -13,7 +13,8 @@ output through CESM's data models (CDEPS). The full plan is
 
 - **WW3 mesh:** from a NOAA collaborator. 1.67M nodes, 25 km open ocean,
   10 km coasts, 5 km US coasts, 600 s implicit timestep. Its in-house
-  replacement, wu025r005 (1.29M nodes), is in `mesh/`.
+  replacement, wu025r005 (1.29M nodes, OceanMesh2D), is archived in `archive/oceanmesh2d/`; new
+  meshes come from the user and are analysed in `okeanos_meshes/`.
 - **MESACLIP:** CESM1.3 high-res (0.25° atmosphere, 0.1° ocean and sea ice).
   https://project.cgd.ucar.edu/projects/MESACLIP/. 10-member historical
   ensemble plus future transient runs; PI control, historical and some future
@@ -28,35 +29,47 @@ output through CESM's data models (CDEPS). The full plan is
 
 ## Layout
 
-- `code/`: scripts for the user: `describe_mesaclip_variables.py` and
-  `list_mesaclip_variables.py` print what MESACLIP has on GDEX. Keep these simple.
-- `code/claude/`: tooling Claude runs. `generate_{datm,docn,dice}_streams.py` write CPLHIST-style
-  CDEPS streams files for MESACLIP, blank where unknown and checked for
-  required fields. `cdeps_streams.py` is the shared writer.
-  `add_mesaclip_to_cesm.py` (data in `mesaclip.py`) regenerates the MESACLIP XML
-  and cap/CMake registration on the `cdeps/` submodule, starting from
-  `stream-daterange`; review and commit the result on the stack branches.
-  `verify_a_case.py RUNDIR` checks the A case's coupler history against GDEX.
-  `coupler_fields.py CPL_HI [CPL_HI_TEST]` lists what the mediator sends each model
-  (and what a test case lacks against a reference).
-  `check_ww3_forcing.py CPL_HI WW3_HI` compares WW3's history (`CUR AST WLV ICE IC1 IC5`
-  in its field list) with what the mediator sent, to show which imports WW3 kept.
-  `core_hours.py DERECHO_CSV CASPER_CSV` sums MESAWAVE's core-hours per project code from `qhist`
-  exports, for `docs/source/compute.md`.
-- `cdeps/`: submodule on `manishvenu/CDEPS` `mesaclip-dice`, the top of a GitHub
-  stack of PRs in the fork, on `cdeps1.0.101`: #5 `stream-daterange` → `main`
-  (`%daterange`), #1 `mesaclip-datm` → `stream-daterange`, #2 `mesaclip-docn` →
-  `mesaclip-datm`, #3 `mesaclip-dice` → `mesaclip-docn`. All CESM changes live
-  here. Change a component on its branch, then restack the branches above it
-  (force-pushes need the user's OK). Don't run `gh stack sync`: it rebases onto
-  the fork's `main`, 133 commits past `cdeps1.0.101`.
-- `mesh/`: the in-house global WW3 mesh (wu025r005, OceanMesh2D), handed over by Alper
-  Altuntas 2026-11-10. Read `mesh/CLAUDE.md` (the user is learning meshes and wants
-  explanations) and `mesh/README.md` (layout, commands, results) first. Its large data is
-  symlinked from `/glade/work/manishrv/ww3_mesh/` and git-ignored.
+- `mesaclip_cdeps/`: MESACLIP into CESM through CDEPS.
+  - `describe_mesaclip_variables.py` and `list_mesaclip_variables.py` (scripts for the user) print what
+    MESACLIP has on GDEX. Keep these simple.
+  - `claude/`: tooling Claude runs. `generate_{datm,docn,dice}_streams.py` write CPLHIST-style
+    CDEPS streams files for MESACLIP, blank where unknown and checked for
+    required fields. `cdeps_streams.py` is the shared writer.
+    `add_mesaclip_to_cesm.py` (data in `mesaclip.py`) regenerates the MESACLIP XML
+    and cap/CMake registration on the `cdeps/` submodule, starting from
+    `stream-daterange`; review and commit the result on the stack branches.
+    `verify_a_case.py RUNDIR` checks the A case's coupler history against GDEX.
+    `coupler_fields.py CPL_HI [CPL_HI_TEST]` lists what the mediator sends each model
+    (and what a test case lacks against a reference).
+    `check_ww3_forcing.py CPL_HI WW3_HI` compares WW3's history (`CUR AST WLV ICE IC1 IC5`
+    in its field list) with what the mediator sent, to show which imports WW3 kept.
+    These scripts import each other: run them without `python -I`.
+  - `cdeps/`: submodule on `manishvenu/CDEPS` `mesaclip-dice`, the top of a GitHub
+    stack of PRs in the fork, on `cdeps1.0.101`: #5 `stream-daterange` → `main`
+    (`%daterange`), #1 `mesaclip-datm` → `stream-daterange`, #2 `mesaclip-docn` →
+    `mesaclip-datm`, #3 `mesaclip-dice` → `mesaclip-docn`. All CESM changes live
+    here. Change a component on its branch, then restack the branches above it
+    (force-pushes need the user's OK). Don't run `gh stack sync`: it rebases onto
+    the fork's `main`, 133 commits past `cdeps1.0.101`.
+- `okeanos_meshes/`: WW3 meshes the user makes, dropped in `meshes/`, and the tools that analyse them.
+  `analyze.sh meshes/NAME.msh` (or a dx file `NAME.nc`: target spacing on a lon-lat grid, report only, nodes
+  estimated as one per √3/2·dx² of ocean) submits one Derecho develop job per mesh that runs `tools/report.py` (nodes, spacing,
+  checks, projected cost, the "yellow plot" `mesh_overview.png`, a table of all meshes) and `tools/stage.sh` (WW3
+  and CESM inputs). `tools/compare_ww3_hs.py A_HIST_DIR B_HIST_DIR POINTS_LIST [OUT.png]` compares `HS` of two WW3
+  runs on any meshes. `shapefiles/` (from `tools/storm_shapefiles.py`) has the tropical-cyclone regions, with and
+  without the hull step, and the storm tracks. Claude only analyses the meshes dropped there; it never looks for, opens or
+  asks about whatever made them. `okeanos_meshes/README.md` has the commands. Data is on
+  `/glade/work/manishrv/ww3_mesh/okeanos_meshes/` (home is near its 100 GB quota).
+- `archive/oceanmesh2d/`: the OceanMesh2D route (wu025r005, handed over by Alper Altuntas 2026-11-10),
+  archived 2026-12-01 and not maintained; its shared tools moved to `okeanos_meshes/tools/`. Its `CLAUDE.md` and
+  `README.md` record the method and results. Its large data is symlinked from `/glade/work/manishrv/ww3_mesh/`.
+- `code/claude/core_hours.py DERECHO_CSV CASPER_CSV` sums MESAWAVE's core-hours per project code from `qhist`
+  exports.
 - `docs/source/`: Sphinx source, Markdown via MyST. `index.md` links the
   proposal and auto-lists `discussions/*` newest first.
 - `docs/source/discussions/YYYY-MM-DD.md`: dated planning notes, one per discussion.
+- `docs/source/wave_mesh.md`: the mesh (okeanos_mesh, Ali Abdolali's generator), its criteria, refinements and
+  storm-track decisions. Keep it short and current; the mesh history is in `archive/oceanmesh2d/`.
 
 ## Docs
 
@@ -197,7 +210,7 @@ and flag any that run past ~4 minutes.
   with `HIST_OPTION=ndays`; its `cpl.hi` is the input to `coupler_fields.py`.
 - **wu025r005 in CESM (2026-11-16):** registered, uncommitted, in the `CESM_wu2r05` sandbox
   (`components/ww3/cime_config`, `ccs_config`); grid files follow the link
-  `/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005`, set by `mesh/tools/stage_grid.sh` (see `mesh/README.md`,
+  `/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005`, set by `archive/oceanmesh2d/tools/stage_grid.sh` (see `archive/oceanmesh2d/README.md`,
   "In CESM"). Smoke case `~/croc_cases/mesaclip_ww3_wu025r005` (MESACLIP HIST, DOCN/DICE on the wave mesh): with
   Alper's layout (WW3 sharing nodes 1–2 with DATM/DOCN/DICE/MED) job 8205735 ran out of memory (rank 129 SIGKILLed,
   2.8 TB on 16 nodes); rerun with `ROOTPE_WAV=256` (18 nodes) is job 8207499.
@@ -209,8 +222,22 @@ and flag any that run past ~4 minutes.
   600 s; 3-hourly `ww3.hi`, 2023-12-01 to 12-25) used an earlier wind file that is now deleted;
   `~/croc_cases/era5uw_ww3_wu025r004_check` (2 days, job 8215479, 2026-11-17) reproduces 001 (`HS` within 4 mm,
   RMS 1e-6 m), so his archive is the reference; it ran at 810 s/day on 2,048 WW3 tasks, his 001 at 405 on 5,376
-  (not a slowdown: different task counts). His 002 at 2,048 tasks (600 s) is the proposal's 481.5 s/day. `~/croc_cases/era5uw_ww3_wu025r005` (24 days,
-  his 001 settings, hourly point output at Ali's 638 points) is job 8215539.
+  (not a slowdown: different task counts). His 002 at 2,048 tasks (600 s) is the proposal's 481.5 s/day. `~/croc_cases/era5uw_ww3_wu025r005` (v2, 24 days,
+  his settings but 600 s to match 002, hourly point output at Ali's 638 points) ran as job 8229079 (2026-11-18, NCGD0039,
+  approved; 5,489 core-hours; it replaced the held 300 s job 8215539, which would have run into its 4 h limit): 395 s/day
+  (82k core-h/sim yr; 002 481.5, 100k; same layout, WW3 ranks 0–255 also run MED/DATM). **Alper's wind file differed:**
+  the `cpl.hi` `atmImp_Sa_v10m` of 002 and ours are identical through 12-17 00Z; from 03Z 99.7% of cells differ (same
+  value distribution, no flip or 180° shift, not another time of our file); ours correlates 0.95 with 00Z, his 0.07,
+  so his `v10` is wrong from 12-17 03Z (`u10` identical throughout). Compare runs only to 12-17 00Z (001 vs 002 still
+  stands: same winds). **v2 vs 002, 12-01 to 12-17** (0.5° cells): bias +3.5 cm, RMS 10 cm on a 2.10 m mean, 13.6% of
+  area with |mean diff| > 5%; 529 points median RMS 4.4 cm (3.1%), correlation 0.9992; open ocean within a few cm;
+  v2 higher in the Arctic (pole) and behind small islands and atolls (Caribbean, Micronesia, Tuamotus, Indonesia); v2
+  refines only around islands ≥ 25 km² (`SZ_MIN_ISLAND_KM2`, `regions.py`); worst points Florida Bay and Keys. Over all
+  24 days (forcing differs after 12-17): RMS 38 cm, with large dipoles along the Gulf Stream and Kuroshio.
+  **300 vs 600 s** (`compare_ww3_hs.py` on 001 vs 002, 2026-11-18): after day 4, `HS` differs by 1–2 cm RMS on a
+  2.1 m mean (600 s 0.2–0.5 cm higher); day 1 the 600 s run is 9 cm low (14 cm RMS) as it spins up more slowly; no
+  0.5° cell's 24-day mean differs by 5%; at 532 points median RMS 2 cm (1.4%), correlation 0.9994, worst at
+  sheltered inland stations (Puget Sound, Juan de Fuca, Chesapeake, 20–32%). Not a convergence test (no 150 s run).
 - **I/O: set `PIO_TYPENAME=pnetcdf` (2026-11-17).** A case created with no matching `config_pes` entry starts at one
   task, and CIME then sets every component's `PIO_TYPENAME` to `netcdf` (`cime/CIME/case/case.py:1665`); setting
   `NTASKS` later does not undo it. Serial writes made the first smoke run spend 48 min on a 9.3 GB WW3 restart and
@@ -218,9 +245,21 @@ and flag any that run past ~4 minutes.
 - **North Pole blow-up on wu025r005 (2026-11-17).** The 2-day MESACLIP smoke run (job 8207499, build `icos_s1`) passes
   `check_ww3_forcing.py`, but `HS` grows to 88 m at the node nearest the pole (89.90°N 107.5°E) and spreads to ~78°N.
   WW3 computes triangle geometry in raw lon-lat; `FIX_PERIODCITY` (`w3triamd.F90:3155`) names the pole-containing
-  triangle but leaves it unwrapped (258° wide here, 196° in Ali's mesh). Ali's mesh stays ≤ 4 m there over 24 days of
-  ERA5 (winds 3–6 m/s there, MESACLIP's ~12 m/s); job 8215539 is the same-forcing test. Candidate fix: a polar hole
-  (e.g. north of 88.5°N).
+  triangle but leaves it unwrapped. **Same forcing, job 8229079 (2026-11-19): v2 blows up too** (node nearest the pole:
+  3 m day 1, 46 m day 5, 100 m day 24; Ali's ≤ 4.5 m), so it is the mesh. In the `ww3.hi` lon (−180..180), the pole
+  triangle spans 245° in Ali's mesh and 224° in v2 (earlier notes said 196° for both; not reproduced). Both are ordinary
+  on the sphere (edges 14–16 km and 22 km); v2 has a node 0.4 km from the pole (89.996°N), Ali's nearest is 5.2 km
+  (89.953°N); not tested as the cause. The MESACLIP scaling runs hid it under 98–99% ice. **Fix chosen (2026-11-19,
+  the user): a hole north of 88°N**, as CESM's tripole wave grid `wtx2_3v2` masks ("cells above 88N are masked",
+  `ccs_config/component_grids_nuopc.xml`); WW3's tripole closure is incomplete (`w3gridmd.F90:3606`) and only for
+  curvilinear grids. `archive/oceanmesh2d/tools/polar_hole.py` + `archive/oceanmesh2d/polar_hole.pbs` (job 8250277, NCGD0011) made `wu025r005_v2p`:
+  304 nodes removed, edge one 60-node loop at 87.80–87.96°N, `ww3_grid` OK; staged in `grid_inp/wu025r005_v2p` with
+  the ERA5 case's `ww3_grid` (`NOLINK=1 stage_grid.sh`); the `wu025r005` link still points at `wu025r005_v2`.
+  Test (the user's OK 2026-11-19): `~/croc_cases/era5uw_ww3_wu025r005_v2p`, `--keepexe` clone of the ERA5 case (own
+  RUNDIR) with `WW3_MODDEF`, `WW3_GRID_INP_DIR`, `WAV_DOMAIN_MESH` set to `grid_inp/wu025r005_v2p`, 5 days, no restart,
+  1 h limit, job 8250349 (NCGD0039, 1,236 core-h): **the hole works.** Daily max `HS` within 0.9° of the mesh's
+  northern edge, days 1–5: v2p 1.0/1.0/1.5/3.7/3.0 m, Ali's 0.3/0.9/0.8/4.3/4.5, v2 3.0/11/20/33/46; 85–88°N mean
+  within 0.3 m of Ali's (v2p slightly lower). 393.6 s/day (v2 395). CESM's `wu025r005` link not yet moved to v2p.
 - **Scaling runs (2026-11-17, NCGD0039, approved):** `~/croc_cases/wu025r005_scaling_w{16,24,32}` (jobs 8219321,
   8219324, 8219327), `--keepexe` clones of `mesaclip_ww3_wu025r005` (rebuilt 2026-11-17 for DICE `Si_floediam`) made by
   its `make_scaling_clones.sh`: v2, MESACLIP HIST, 600 s (`dtmax dtcfl dtcfli dtmin` in `user_nl_ww3`), WW3 on 16/24/32
@@ -234,6 +273,23 @@ and flag any that run past ~4 minutes.
   136k at 5,376; his unmerged WW3 changes `nimbus`, `reorder`, `il` are bit-for-bit and cut it to 79k, 81k, 75k;
   `wgt2` (cost-weighted partition, answers differ ~1e-6) to 68k. CIME rejects an inline
   `!` comment after a value in `user_nl_cpl` ("expected literal value").
+- **Team feedback on the mesh (2026-11-18).** Melissa Moulton asked for (1) uniform 7 km coasts and (2) talking to
+  Ali about his tools: depth-dependent resolution and how smoothly spacing changes (his mesh looks smoother). She
+  forwarded Ali's 2026-10-01 email: a new ~900k-element mesh (nodes or triangles unclear), and his order: scaling,
+  then timestep, then validation. Done so far:
+  - `wu025r005_c7` (`archive/oceanmesh2d/coast7.pbs`, job 8229112, 1 h): 7 km coasts, no 5 km US band, otherwise v2;
+    1,282,819 nodes (v2 1,285,928), spacing on target, 4,911 open-ocean 5/7 nodes, `ww3_grid` accepts it. Saved in
+    `/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_c7/` (not linked into CESM). Keeping the US band too: ~1.40M
+    (estimate).
+  - Smoothness (`archive/oceanmesh2d/tools/grading_compare.py`, |grad h| on 0.5° cells): v2 is flat (< 0.02) on 84% of the ocean,
+    ramps up to 0.15 along coasts and the TC convex hulls (10% of the ocean above 0.05); Ali's changes over 40% of
+    the ocean but gently (p99 0.05), finer over ridges and seamounts, coarser over abyssal plains. Estimated cost of
+    gentler ramps: grade 0.10 +4% (+7% with 7 km coasts), 0.05 +15% (+27%).
+  - 5/7 nodes (`defect_compare.py`, `quality_compare.py`, in our 25 km zone, 2026-11-19): Ali's mesh has more, 20,452
+    of 883,939 (2.3%) against v2's 5,041 of 483,305 (1.0%), mostly single 5s and 7s rather than v2's 5/7 pairs; his
+    open-ocean triangles are less regular (mean quality 0.989, v2 0.999). v2's show as dots because its open ocean
+    is a flat 25 km; Ali's spacing varies (16–27 km) and hides them, but they show where his is flat too. Close-ups:
+    scratchpad `ali_mesh/closeup.png` (not kept).
 - **Point output (2026-11-16):** manishvenu/WW3#1 (`BIN2NC` in the CESM switch list, so points go to
   `out_pnt.ww3.nc`) and manishvenu/WW3_interface#1 (`date%point%*` entries; `buildnml` defaults the start to the run
   start and copies an absolute `type%point%file` to `RUNDIR`). PRs inside the forks, on ESCOMP `dev/unified`
@@ -264,13 +320,22 @@ and flag any that run past ~4 minutes.
 
 ## Decisions
 
+- **Meshes come from the user; the OceanMesh2D route is archived** (2026-12-01). The user makes new meshes with a
+  tool Claude must never look for or see, and drops them in `okeanos_meshes/meshes/`. Claude's job is analysis:
+  node count, projected core-hours, the yellow plot, and test cases when asked. `mesh/` moved to
+  `archive/oceanmesh2d/`; the MESACLIP code and the `cdeps` submodule moved to `mesaclip_cdeps/`.
 - **Mesh start: latitude rows, build `v2`** (2026-11-17, the user: the icosahedral start is too complex to want).
   CESM's `wu025r005` link points at `grid_inp/wu025r005_v2` (1,285,928 nodes, staged with the IC4 namelist). The
-  icosahedral start stays an opt-in layout in `mesh/mesawave_mesh/make_mesh.m` (`icos`); results in `mesh/README.md`
-  and `docs/source/wave_mesh.md`. `v2`'s pole triangle spans 196° (as Ali's), `icos_s1`'s 258°.
+  icosahedral start stays an opt-in layout in `archive/oceanmesh2d/mesawave_mesh/make_mesh.m` (`icos`); results in `archive/oceanmesh2d/README.md`. `v2` blows up at the pole too (see Status).
 - **Ice physics: `IC4` method 10, as CESM3** (2026-11-17; the proposal: "sea-ice attenuation is as in CESM3 with
   parameterized floe diameter"). Grid namelists add `ICNUMERICS = T` (`&MISC`) and `&SIC4 IC4METHOD = 10 /`, as
-  CESM's `wgx3v7` does (`mesh/tools/grid_inp_template/namelists.nml`; Ali's original kept as `.ali_orig`). Method 10
+  CESM's `wgx3v7` does (`archive/oceanmesh2d/tools/grid_inp_template/namelists.nml`; Ali's original kept as `.ali_orig`). Checked
+  2026-11-20: CESM3's `ne30pg3_t232` puts WW3 on `wgx3v7` (`ccs_config/modelgrid_aliases_nuopc.xml:1068`), whose
+  `grid_inp.wgx3v7.260527/ww3_grid.inp` sets method 10 and `ICNUMERICS = T`; CESM's other MOM6 wave grid `wtx2_3v2`
+  sets method 8 (Meylan 2018 / Liu 2020, thickness only) without `ICNUMERICS`; CROCODILE regional grids get method 10
+  and `ICNUMERICS = T` from mom6_forge (`topo.py:51`, commit c947a26); WW3's own default is method 1
+  (`w3gridmd.F90:2931`). Ice is on only with CICE (CMEPS `buildnml:128-132`), so CROCODILE's DICE compsets have none
+  unless `wav_coupling_to_cice` is set. Methods 8 and 10 are only in the manual's LaTeX source. Method 10
   takes thickness and floe diameter (`w3sic4md.F90`, `CASE (10)`; thickness clamped to 0.1–3.5 m, radius 2.5–100 m).
   Without CICE, `wav_coupling_to_cice = .true.` in `user_nl_cpl` turns WW3's ice inputs on (the cap's `inflags2`,
   `Si_floediam` advertise) and makes CMEPS route `Si_floediam`; no cap change needed (side effect: WW3 also exports
@@ -377,5 +442,4 @@ and flag any that run past ~4 minutes.
 - **Project codes (2026-11-17):** NCGD0039 is for expensive runs, and only with the user's explicit OK
   for each run. Everything else goes on NCGD0011. The global cases (`mesaclip_ww3_wu025r005`,
   `era5uw_ww3_wu025r004_check`, `era5uw_ww3_wu025r005`, `pointout_ww3_wu2r05`) have `PROJECT=NCGD0039`, so
-  ask before submitting them. After each run, update the table in `docs/source/compute.md`
-  (`code/claude/core_hours.py`).
+  ask before submitting them. `code/claude/core_hours.py` sums what each code has used.

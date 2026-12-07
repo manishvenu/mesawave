@@ -1,0 +1,7 @@
+# Links to /glade/work/manishrv/ww3_mesh (home is near its quota); see README "Where things are"
+/meshes
+/reports
+/tools/grid_inp_template
+# PBS job output
+*.o[0-9]*
+/shapefiles

@@ -1,6 +1,8 @@
 """MESAWAVE mesh regions (5 km US coastal bands, 12 km TC belts) and the size-function raster.
 
-usage: python regions.py GSHHS_SHP_DIR IBTRACS_CSV AUDIT_NPZ OUTDIR
+usage: python regions.py GSHHS_SHP_DIR IBTRACS_CSV AUDIT_NPZ OUTDIR [COAST_KM [US_KM]]
+
+COAST_KM (default 10) and US_KM (default 5; 0 for no US band) set the size raster's coastal spacings.
 """
 import json
 import os
@@ -35,6 +37,8 @@ TC_CHOSEN = 0.5
 GRID = 0.5  # deg, TC raster
 
 gshhs_dir, ibtracs_csv, audit_npz, outdir = sys.argv[1:5]
+COAST_KM = float(sys.argv[5]) if len(sys.argv) > 5 else 10.0
+US_KM = float(sys.argv[6]) if len(sys.argv) > 6 else 5.0
 os.makedirs(outdir, exist_ok=True)
 
 
@@ -284,7 +288,7 @@ for ax, key, t in [(axs[0], (0.5, 1500, 1000, False), "1500 km North Atlantic / 
 fig.savefig(os.path.join(outdir, "belt_scenarios.png"), dpi=100)
 
 # ------------------------------------------- size function raster for OceanMesh2D
-# h = min(25, 10 + G d_coast, 12 + G d_tc, 5 + G max(d_us - 100, 0)) km, so it is graded by construction
+# h = min(25, COAST_KM + G d_coast, 12 + G d_tc, US_KM + G max(d_us - 100, 0)) km, so it is graded by construction
 SZ_RES = 0.05
 SZ_MIN_ISLAND_KM2 = 25.0
 G = 0.15
@@ -309,9 +313,11 @@ tc_tree = cKDTree(xyz(GX[tcm], GY[tcm]))
 
 
 def size_km(qlon, qlat):
-    h = np.minimum(25.0, 10 + G * dist_km(coast_tree, qlon, qlat))
+    h = np.minimum(25.0, COAST_KM + G * dist_km(coast_tree, qlon, qlat))
     h = np.minimum(h, 12 + G * np.maximum(dist_km(tc_tree, qlon, qlat) - 0.5 * GRID * 111, 0))
-    return np.minimum(h, 5 + G * np.maximum(dist_km(us_tree, qlon, qlat) - US_BAND_KM, 0))
+    if US_KM:
+        h = np.minimum(h, US_KM + G * np.maximum(dist_km(us_tree, qlon, qlat) - US_BAND_KM, 0))
+    return h
 
 
 hsz = np.empty((slat.size, slon.size), dtype=np.float32)
@@ -334,8 +340,9 @@ with netCDF4.Dataset(os.path.join(outdir, f"sizefx_{tag(*TC_CASES[0])}.nc"), "w"
     v.units = "m"
     v.long_name = "target element size"
     v[:] = hsz * 1e3
-    nc.description = (f"MESAWAVE size function: 25 km open, 10 km coast, 12 km TC belts ({tag(*TC_CASES[0])}, "
-                      f"f >= {TC_CHOSEN}/yr), 5 km within {US_BAND_KM:.0f} km of US coasts, grade {G}")
+    us = f"{US_KM:g} km within {US_BAND_KM:.0f} km of US coasts" if US_KM else "no US band"
+    nc.description = (f"MESAWAVE size function: 25 km open, {COAST_KM:g} km coast, 12 km TC belts "
+                      f"({tag(*TC_CASES[0])}, f >= {TC_CHOSEN}/yr), {us}, grade {G}")
 
 fig, ax = plt.subplots(figsize=(14, 7), constrained_layout=True)
 im = ax.imshow(hsz[::4, ::4], origin="lower", extent=[-180, 180, -90, 90], cmap="viridis", vmin=4, vmax=26)

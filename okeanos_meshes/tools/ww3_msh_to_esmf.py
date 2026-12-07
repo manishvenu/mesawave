@@ -147,8 +147,9 @@ def xyz2ll(v):
     return lon, lat
 
 
-def parse_gmsh(path):
-    """Return node lon, lat (N,) and zero-based triangle vertices (T,3).
+def parse_gmsh(path, with_depth=False):
+    """Return node lon, lat (N,) and zero-based triangle vertices (T,3); with_depth,
+    lon, lat, depth (the 4th node column) and the triangles.
 
     Streamed: reading the whole file into a list of lines costs several times
     the file size in Python string objects.
@@ -158,10 +159,11 @@ def parse_gmsh(path):
             if line.strip() == "$Nodes":
                 break
         nn = int(f.readline())
-        nodes = np.loadtxt(f, max_rows=nn, usecols=(0, 1, 2))
+        nodes = np.loadtxt(f, max_rows=nn, usecols=(0, 1, 2, 3) if with_depth else (0, 1, 2))
         if not np.array_equal(nodes[:, 0], np.arange(1, nn + 1)):
             sys.exit("ERROR: node ids are not 1..N in file order; WW3 requires this")
         lon, lat = nodes[:, 1].copy(), nodes[:, 2].copy()
+        depth = nodes[:, 3].copy() if with_depth else None
         del nodes
 
         for line in f:
@@ -176,7 +178,8 @@ def parse_gmsh(path):
                 nt = int(p[2])
                 tris[k] = p[3 + nt:3 + nt + 3]
                 k += 1
-    return lon, lat, tris[:k] - 1             # to zero-based
+    tris = tris[:k] - 1                       # to zero-based
+    return (lon, lat, depth, tris) if with_depth else (lon, lat, tris)
 
 
 def build_dual(lon, lat, tris):

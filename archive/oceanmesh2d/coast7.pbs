@@ -1,0 +1,46 @@
+#!/bin/bash -l
+#PBS -N ww3mesh_c7
+#PBS -A NCGD0011
+#PBS -q develop
+#PBS -l select=1:ncpus=16:mem=200GB
+#PBS -l walltime=05:00:00
+#PBS -j oe
+# Uniform 7 km coasts, no 5 km US band (Melissa Moulton's suggestion, 2026-11-18), otherwise as v2 (latitude rows,
+# 25 km open ocean, 12 km TC regions, grade 0.15): size raster -> mesh -> checks -> WW3 grid inputs -> plots.
+# Submit on Derecho from this folder:  cd ~/documents/mesawave/mesh && qsub coast7.pbs
+# Outputs: $SCRATCH/mesawave_mesh/{regions_c7,build,grid_inp,plots}/wu025r005_c7; the raster is also copied to
+# mesawave_mesh/regions/sizefx_na1000_ot500_hull_c7.nc (make_mesh.m reads rasters from there).
+set -eo pipefail
+cd "$PBS_O_WORKDIR"; D=$PWD; M=$D/mesawave_mesh
+PY="/glade/u/apps/opt/conda/envs/npl/bin/python -I"
+NAME=wu025r005_c7; SCALE=1
+S=$SCRATCH/mesawave_mesh; B=$S/build/$NAME; G=$S/grid_inp.$NAME; O=$S/plots/$NAME
+F=$M/regions/sizefx_na1000_ot500_hull_c7.nc
+mkdir -p "$O"
+
+echo "== 0. size raster (7 km coasts, no US band)"
+cd "$M"
+$PY regions.py ../OceanMesh2D/datasets/GSHHS_shp data/ibtracs/ibtracs.since1980.list.v04r01.csv \
+  data/audit_nodes.npz "$S/regions_c7" 7 0
+cp "$S/regions_c7/sizefx_na1000_ot500_hull.nc" "$F"
+cp "$S/regions_c7/sizefx_na1000_ot500_hull.png" "${F%.nc}.png"
+
+echo "== 1. mesh (MATLAB + OceanMesh2D)"
+"$M/run_mesh.sh" $NAME $SCALE "$(basename "$F")" rows
+
+echo "== 2. checks"
+$PY check_mesh.py "$B/${NAME}_ptb.mat" "$F" $SCALE "$O/spacing.png"
+$PY diag/defects.py "$B/${NAME}_ptb.mat" "$F" "$O/defects.png"
+
+echo "== 3. WW3 grid inputs (mod_def.ww3 + ESMF mesh)"
+mkdir -p "$G" && cp "$D"/tools/grid_inp_template/* "$G"/ && ln -sfn "$B/$NAME.ww3" "$G/mesh.msh"
+"$M/make_grid_inp.sh" "$G" $NAME
+
+echo "== 4. plots"
+$PY "$D/tools/plot_ww3_unstr.py" --mesh "$G/mesh.msh" --plots mesh --outdir "$O" \
+  --title "wu025r005 c7: 7 km coasts, no US band" --vmin 4 --vmax 27 \
+  --zoom "Gulf:-98,-80,18,31" --zoom "Alaska:-170,-130,52,72" --zoom "Hawaii:-161,-154,18,22.5" \
+  --zoom "S Atlantic at 0E:-6,6,-38,-28"
+$PY "$D/tools/grading_compare.py" "$O/grading.png" v2=/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_v2/mesh.msh c7="$G/mesh.msh"
+
+echo "== done"; ls -la "$B" "$G" "$O"

@@ -220,6 +220,6 @@ T-point mesh.
 
 ## Where the stream XML comes from
 
-`code/claude/mesaclip.py` holds the tables on this page; `code/claude/add_mesaclip_to_cesm.py`
+`mesaclip_cdeps/claude/mesaclip.py` holds the tables on this page; `mesaclip_cdeps/claude/add_mesaclip_to_cesm.py`
 writes them into CDEPS's `stream_definition_{datm,docn,dice}.xml`
 ([Adding MESACLIP to CDEPS](adding_mesaclip_to_cdeps.md#finding-the-files)).

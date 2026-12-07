@@ -4,8 +4,8 @@ grouped by component and frequency.  One file per variable, so we
 just list the unique variable names from the directory contents.
 
 Usage:
-    python code/list_mesaclip_variables.py
-    python code/list_mesaclip_variables.py --case b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.003
+    python mesaclip_cdeps/list_mesaclip_variables.py
+    python mesaclip_cdeps/list_mesaclip_variables.py --case b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.003
 """
 
 import argparse

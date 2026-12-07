@@ -111,9 +111,9 @@ MESAWAVE reads four history streams:
 Full variable list with units from the actual NetCDF files:
 
 ```bash
-conda run -n dev_cd python -I code/describe_mesaclip_variables.py
+conda run -n dev_cd python -I mesaclip_cdeps/describe_mesaclip_variables.py
 # or for a specific member:
-conda run -n dev_cd python -I code/describe_mesaclip_variables.py \
+conda run -n dev_cd python -I mesaclip_cdeps/describe_mesaclip_variables.py \
     --case b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.005
 ```
 

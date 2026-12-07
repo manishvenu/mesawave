@@ -13,7 +13,7 @@ branch uses):
 | [#2](https://github.com/manishvenu/CDEPS/pull/2) | `mesaclip-docn` | `mesaclip-datm` | DOCN mode, with current rotation |
 | [#3](https://github.com/manishvenu/CDEPS/pull/3) | `mesaclip-dice` | `mesaclip-docn` | DICE mode |
 
-`mesaclip-dice` holds all four; this repo carries it as the `cdeps/` submodule.
+`mesaclip-dice` holds all four; this repo carries it as the `mesaclip_cdeps/cdeps/` submodule.
 
 ```bash
 cd <cesm>/components/cdeps
@@ -78,7 +78,7 @@ The GDEX case name, which picks the member for DATM, DOCN and DICE at once (`env
 ./xmlchange DATM_MESACLIP_CASE=b.e13.BHISTC5.ne120_t12.cesm-ihesp-hires1.0.46-1920-2005.005
 ```
 
-`code/claude/add_mesaclip_to_cesm.py` reports the years each member has no file for.
+`mesaclip_cdeps/claude/add_mesaclip_to_cesm.py` reports the years each member has no file for.
 
 ## Datamode code
 

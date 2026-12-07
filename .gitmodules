@@ -1,4 +1,4 @@
 [submodule "cdeps"]
-	path = cdeps
+	path = mesaclip_cdeps/cdeps
 	url = https://github.com/manishvenu/CDEPS.git
 	branch = mesaclip

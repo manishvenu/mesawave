@@ -1,4 +1,4 @@
-"""Core-hours charged to MESAWAVE jobs, by project code, for docs/source/compute.md.
+"""Core-hours charged to MESAWAVE jobs, by project code.
 
 usage: core_hours.py DERECHO_CSV CASPER_CSV
 
@@ -24,6 +24,7 @@ GROUPS = [  # (label, regex on the job name)
     ("Regional WW3 tests", r"mesaclip_ww3_alaska|mesaclip_dice_ww3_alaska|mesaclip_ww3_offset|mesaclip_crocodash_alaska"),
     ("Ice tests", r"alaska_ice_|alaska_cice_ww3"),
     ("CDEPS tests and checks", r"T62_t232_w|cdeps_years_cjra|gwr_jra_cplhist|u10_"),
+    ("Analysis jobs", r"mesawave_analysis"),
 ]
 
 total, group = collections.defaultdict(float), collections.defaultdict(float)

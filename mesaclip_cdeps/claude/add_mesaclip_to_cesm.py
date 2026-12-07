@@ -1,4 +1,4 @@
-"""Regenerate the MESACLIP edits on the cdeps/ submodule (manishvenu/CDEPS, branch mesaclip).
+"""Regenerate the MESACLIP edits on the mesaclip_cdeps/cdeps submodule (manishvenu/CDEPS, branch mesaclip).
 
 Rewrites the compset modes, the DATM_MESACLIP_CASE variable and the streams (XML in
 {datm,docn}/cime_config), and registers the mesaclip datamodes in each component's
@@ -8,7 +8,7 @@ datamode Fortran itself ({datm,docn}/*_datamode_mesaclip_mod.F90) is edited
 directly on the branch and isn't touched here. Also reports which members the
 streams fit.
 
-    python code/claude/add_mesaclip_to_cesm.py [path/to/cdeps]   # default: the cdeps/ submodule
+    python mesaclip_cdeps/claude/add_mesaclip_to_cesm.py [path/to/cdeps]   # default: mesaclip_cdeps/cdeps
 """
 
 import argparse
@@ -513,7 +513,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("cdeps", nargs="?", default=os.path.join(HERE, "..", "..", "cdeps"))
+    parser.add_argument("cdeps", nargs="?", default=os.path.join(HERE, "..", "cdeps"))
     args = parser.parse_args()
     apply(os.path.expanduser(args.cdeps))
     report_fields()

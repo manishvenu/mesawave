@@ -1,5 +1,9 @@
 # mesh: MESAWAVE WW3 unstructured mesh (wu025r005)
 
+> **Archived 2026-12-01.** MESAWAVE no longer builds meshes this way. This folder was `mesh/`; paths below
+> still say `mesh/`. `plot_ww3_unstr.py`, `ww3_msh_to_esmf.py` and `derecho_ww3_env.sh` moved to
+> `okeanos_meshes/tools/`, so the scripts here that call them no longer run as they are.
+
 The in-house global WW3 mesh, from Alper Altuntas's project, handed over 2026-11-10.
 Handover page (method, status, remaining steps):
 https://claude.ai/artifact/SoixsKGcu8FmFGwxruz6yq?sk=h8-kIQFpa46NpAlC69tH-w
@@ -17,11 +21,14 @@ you want to keep to work).
 | `mesawave_mesh/` | The pipeline: `regions.py` (size raster), `make_mesh.m` + `run_mesh.sh` (mesh), `check_mesh.py` + `diag/` (checks), `make_grid_inp.sh` (WW3 inputs) |
 | `OceanMesh2D/` (link) | OceanMesh2D clone (Projection branch, 754d69a) with Alper's `@meshgen/meshgen.m` edit; `git diff` there shows it. `make_mesh.m` finds it at `../OceanMesh2D` |
 | `data/GEBCO_2024_coarse_x4.nc` (link) | Bathymetry |
-| `tools/` | From Alper's `cesm3_0_beta09.ww3` sandbox: `ww3_msh_to_esmf.py`, `plot_ww3_unstr.py`, `ww3_scaling_plot.py`, `latlon_to_esmf.py`; `derecho_ww3_env.sh` (the wu025r004 case's module env, which `ww3_grid` was built in). Ours: `msh_to_ptb.py` (any `.msh`, e.g. Ali's, to a `_ptb.mat` the `diag/` scripts read), `defect_compare.py` and `quality_compare.py` (5/7 nodes and triangle quality, several meshes side by side), `icos_rotation.py` (picks the icosahedron's orientation), `stage_grid.sh` (a build as CESM's `wu025r005`, see "In CESM"), `icosphere_basics.ipynb` (teaching notebook: builds the subdivided icosahedron in Python, step by step; explained at https://claude.ai/artifact/ERWzz3sY9bkd8gikqqshBA) |
+| `tools/` | From Alper's `cesm3_0_beta09.ww3` sandbox: `ww3_msh_to_esmf.py`, `plot_ww3_unstr.py`, `ww3_scaling_plot.py`, `latlon_to_esmf.py`; `derecho_ww3_env.sh` (the wu025r004 case's module env, which `ww3_grid` was built in). Ours: `msh_to_ptb.py` (any `.msh`, e.g. Ali's, to a `_ptb.mat` the `diag/` scripts read), `defect_compare.py` and `quality_compare.py` (5/7 nodes and triangle quality, several meshes side by side), `grading_compare.py` (how fast spacing changes, several meshes side by side), `polar_hole.py` (cuts out the mesh north of a latitude, so the North Pole is not in it), `icos_rotation.py` (picks the icosahedron's orientation), `stage_grid.sh` (a build as CESM's `wu025r005`, see "In CESM"), `icosphere_basics.ipynb` (teaching notebook: builds the subdivided icosahedron in Python, step by step; explained at https://claude.ai/artifact/ERWzz3sY9bkd8gikqqshBA) |
 | `tools/grid_inp_template/` (link) | `ww3_grid` binary + namelists |
 | `wu025r005_v2/` (link) | Alper's latest mesh (2026-11-10, 1,285,928 nodes), copied off his scratch: `build/wu025r005_v2/` and `grid_inp.wu025r005/` (`mod_def.ww3`, `wu025r005_ESMFmesh.nc`) |
 | `smoke_test.pbs` | Whole pipeline on a coarse mesh; rerun to check the setup still works. Passed 2026-11-13 (job 8177725, ~11 min): 79,546 nodes, `ww3_grid` exit 0, ESMF mesh written |
 | `icos_test.pbs` | Builds an icosahedral-start mesh and compares it with a rows mesh (see Experiment) |
+| `coast7.pbs` | `wu025r005_c7`: 7 km coasts, no US band, otherwise v2; size raster to WW3 inputs and plots (~1 h) |
+| `learn/` | Notebooks for learning meshes by building them (you write the code and math, `meshlab.py` checks it); see `learn/README.md` |
+| `polar_hole.pbs` | `wu025r005_v2p`: v2 with everything north of 88°N removed, staged with the ERA5 case's `ww3_grid` without moving CESM's `wu025r005` link (`NOLINK=1 tools/stage_grid.sh`) |
 
 ## Data
 
@@ -71,8 +78,27 @@ Relaxation smooths like diffusion, so a pattern N spacings wide needs about N² 
 2026-11-17: decision: `v2` (latitude rows) is the mesh in use. The icosahedral start stays as the opt-in `icos`
 layout, but it is not worth its extra code (a second lattice function and `tools/icos_rotation.py`) for a mixed
 result: dots traded for streaks, with neither tested for its effect on the waves. The equal-area map is not being
-pursued. `v2` is staged in CESM (`grid_inp/wu025r005_v2`, see "In CESM"); its pole triangle spans 196° of longitude,
-as in Ali's mesh, against 258° in `icos_s1`.
+pursued. `v2` is staged in CESM (`grid_inp/wu025r005_v2`, see "In CESM"). Its pole triangle spans 224° of longitude
+in WW3's history files (Ali's mesh 245°). Its node nearest the pole is 0.4 km from it (89.996°N; Ali's is 5.2 km
+away), and in the 24-day ERA5 run (2026-11-18) wave height there grows to 100 m while Ali's mesh stays under 4.5 m
+with the same winds. See `docs/source/wave_mesh_in_cesm.md`.
+
+2026-11-18: after team feedback, `regions.py` takes optional COAST_KM and US_KM arguments (defaults 10 and 5; US_KM 0
+drops the US band), and `coast7.pbs` built `wu025r005_c7` (7 km coasts, no US band): 1,282,819 nodes against v2's
+1,285,928, because the US band it drops costs about what 7 km coasts add. Spacing is on target, and `ww3_grid`
+accepts it. Files: `/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_c7/` (with its plots; not linked into CESM).
+`tools/grading_compare.py` measures how fast spacing changes (km of spacing per km, on 0.5° cells): v2 is flat
+(under 0.02) on 84% of the ocean and ramps at up to 0.15 along coasts and around the TC regions; Ali's mesh changes
+on 40% of the ocean but gently (99% under 0.05), finer over ridges and seamounts and coarser over abyssal plains.
+`c7` grades like v2.
+
+2026-11-19: `polar_hole.pbs` (job 8250277, NCGD0011, ~5 min) made `wu025r005_v2p`: v2 without the 304 nodes north of
+88°N and the 666 triangles touching them (173,910 km², as CESM's tripole wave grid `wtx2_3v2` masks north of 88°N).
+1,285,624 nodes; the new edge is one loop of 60 nodes at 87.80–87.96°N, with no pinch points; `ww3_grid`'s log
+differs from v2's only in the node count. Staged in `/glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_v2p/` (with
+`polar_hole.png`, the pole seen from above, before and after) with the ERA5 case's `ww3_grid`; CESM's `wu025r005` link
+still points at `wu025r005_v2`. In a 5-day ERA5 run (job 8250349) wave height near the new edge stays at 1–3.7 m,
+close to Ali's mesh; v2 reached 46 m.
 
 Still read from Alper's space: Ali's wu025r004 mesh, only for comparisons
 (`/glade/work/altuntas/ww3.input/ABDOLALI_grid/Global_setup/Global_WIS_option3.msh`).

@@ -1,5 +1,7 @@
 # wu025r005 WW3 mesh: context for Claude Code
 
+> **Archived 2026-12-01** (was `mesh/`). Kept as a record; new meshes are analysed in `okeanos_meshes/`.
+
 > **Working copy** (moved 2026-11-16): the code is here, in `mesawave/mesh/`; the large data
 > (OceanMesh2D, GEBCO, Alper's v2 build, size rasters, the `ww3_grid` binary) stays in
 > `/glade/work/manishrv/ww3_mesh/` and is symlinked in. `README.md` here has the layout, the

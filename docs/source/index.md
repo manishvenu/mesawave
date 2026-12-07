@@ -43,14 +43,7 @@ The PR, the five scenario modes, and the datamode code.
 :link: wave_mesh
 :link-type: doc
 
-How wu025r005 is built, the 5/7 defects, and the icosahedral start kept as an option.
-:::
-
-:::{grid-item-card} {octicon}`rocket` The wave mesh in CESM
-:link: wave_mesh_in_cesm
-:link-type: doc
-
-Registration, swapping meshes, the smoke run, and the open North Pole problem.
+okeanos_mesh by Ali Abdolali: the criteria, refinements and storm-track regions.
 :::
 
 :::{grid-item-card} {octicon}`file` WW3 manuals
@@ -60,12 +53,6 @@ Registration, swapping meshes, the smoke run, and the open North Pole problem.
 Links to the 6.07 and 7.14 (draft) manuals, and where the ice physics is.
 :::
 
-:::{grid-item-card} {octicon}`stopwatch` Core-hours
-:link: compute
-:link-type: doc
-
-Core-hours used on each project code.
-:::
 ::::
 
 ## Where to start
@@ -95,9 +82,7 @@ stream_data_requirements
 stream_construction
 adding_mesaclip_to_cdeps
 wave_mesh
-wave_mesh_in_cesm
 ww3_manuals
-compute
 ```
 
 ```{toctree}

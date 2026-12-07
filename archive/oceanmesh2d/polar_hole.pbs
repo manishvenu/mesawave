@@ -1,0 +1,27 @@
+#!/bin/bash -l
+#PBS -N ww3_stage_v2p
+#PBS -A NCGD0011
+#PBS -q develop
+#PBS -l select=1:ncpus=2:mem=60GB
+#PBS -l walltime=00:45:00
+#PBS -j oe
+# v2 with a hole at the North Pole (2026-11-19): every node north of 88N removed, as CESM's tripole wave grid
+# wtx2_3v2 masks, because WW3 blows up at the pole on v2 (docs/source/wave_mesh_in_cesm.md). Staged as
+# /glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_v2p with the ERA5 case's ww3_grid; CESM's wu025r005 link is
+# left as it is (NOLINK=1). Submit on Derecho from this folder:  cd ~/documents/mesawave/mesh && qsub polar_hole.pbs
+set -eo pipefail
+cd "$PBS_O_WORKDIR"; D=$PWD
+PY="/glade/u/apps/opt/conda/envs/npl/bin/python -I"
+NAME=wu025r005_v2p; LAT=88
+B=$SCRATCH/mesawave_mesh/build/$NAME; G=/glade/work/manishrv/ww3_mesh/grid_inp/$NAME
+mkdir -p "$B"
+
+echo "== 1. cut the hole"
+$PY tools/polar_hole.py /glade/work/manishrv/ww3_mesh/grid_inp/wu025r005_v2/mesh.msh "$B/$NAME.ww3" $LAT "$B/polar_hole.png"
+
+echo "== 2. WW3 grid inputs (mod_def.ww3 + ESMF mesh)"
+NOLINK=1 tools/stage_grid.sh $NAME ~/croc_cases/era5uw_ww3_wu025r005
+cp "$B/polar_hole.png" "$G/"
+grep -i -A2 "WARNING\|ERROR" "$G/ww3_grid.log" | head -20
+
+echo "== done"; ls -la "$G"
