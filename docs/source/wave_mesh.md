@@ -65,7 +65,8 @@ differ: the one mesh built from `v0.02` has 7% more nodes than its estimate.
 | `v0.03` | All storm-track regions | 2.24M | 124k | 113% |
 | `v0.04` | Smoothed storm-track outlines; no seamount refinement | 2.17M | 120k | 109% |
 | `v0.05` | Spacing grows faster away from coasts and islands; US coasts at 5 km (continental US, Hawaii, Alaska; not yet the Caribbean) | 1.31M | 73k | 66% |
-| `v0.1.0` | Storm-track regions from IBTrACS (above); open ocean at about 18 km, not 25 km | 1.78M | 99k | 90% |
+| `v0.1.0` | Storm-track regions from IBTrACS (above); open ocean at about 18 km, not 25 km. Where the storm-track region overlaps the US Gulf and Atlantic coasts, it replaces the 5 km band with 12 km | 1.78M | 99k | 90% |
+| `v0.1.1` | For comparison, storm-track regions from MESACLIP's own tracks: 20 regions, 27.4 million km², with almost no refinement in the western North Pacific, Bay of Bengal or Coral Sea, and some in the South Atlantic. Open ocean back to 25 km; the 5 km US band is kept inside the storm-track regions | 1.22M | 68k | 62% |
 
 For comparison, Ali's `wu025r004` has 1.67M nodes (93k core-hours projected the same way) and the
 earlier in-house `wu025r005` 1.29M (71k measured).
