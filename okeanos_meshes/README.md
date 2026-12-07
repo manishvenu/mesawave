@@ -103,14 +103,18 @@ node to each of Ali's 638 points (buoys and more).
 (`.shp .shx .dbf .prj .cpg`). Zones are general areas with limits: okeanos_mesh does the grading inside them (the US
 coasts follow the shelf). **No two zones may overlap:** where they did, only one zone's limits applied (the first
 `v0.1.0` lost the 5 km US coast inside the storm regions, the later ones the 12 km storm regions inside the US boxes).
-`tools/zone_shapefiles.py [REGIONS]` cuts the US boxes along the storm regions and checks the result.
+`tools/zone_shapefiles.py [REGIONS [PNG]]` cuts the US and Alaska boxes along the storm regions and checks the result.
+`shapefiles/zones_mesaclip.yaml` is the same with MESACLIP's storm regions; its shapefiles end in `_mesaclip_hist`
+(`zone_shapefiles.py tc_regions_mesaclip_hist_smooth`).
 
 | File | What |
 |---|---|
 | `us_boxes` | The US boxes (continental US, Hawaii, Puerto Rico and the US Virgin Islands) outside the storm regions: 5–25 km. |
 | `us_boxes_storm` | The US boxes inside the storm regions: 5–12 km. |
-| `tc_regions_zone` | The storm regions outside the US boxes: 12 km. The Alaska boxes meet no storm region and stay boxes. |
+| `alaska_boxes`, `alaska_boxes_storm` | The same for the Alaska boxes. IBTrACS's regions don't reach them, so `zones.yaml` keeps them as bboxes; MESACLIP's reach the Aleutians. |
+| `tc_regions_zone` | The storm regions outside the boxes: 12 km. |
 | `tc_regions_smooth` | The IBTrACS storm-track regions (11 polygons, 532 vertices, 50.6M km²), from `tools/storm_shapefiles.py`. |
+| `tc_regions_mesaclip_hist_smooth` | The same from MESACLIP's historical tracks, all 10 members, 1950–2005 (14 polygons, 58.3M km²), from `tools/storm_shapefiles.py --mesaclip FIGSHARE_DIR`; `_nohull` is before smoothing, `storm_tracks_mesaclip_hist` the tracks. |
 | `tc_regions_mesaclip_smooth` | The same from MESACLIP's own tracks (20 polygons, 27.4M km²); its script is not in the repo. |
 | `old/` | Earlier zones: the overlapping boxes and overlap zone (`v0.1.0` before 13:00), and fixed-distance US rings (`old/rings/`, 13:10 `v0.1.0`; they overrode the shelf grading). |
 
