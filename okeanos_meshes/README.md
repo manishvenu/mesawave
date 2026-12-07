@@ -15,6 +15,7 @@ Drop a mesh in `meshes/`, run `analyze.sh` on it, and read the report. Claude on
 | `tools/compare_ww3_hs.py` | Wave height of two runs, on any meshes. |
 | `tools/plot_ww3_unstr.py` | The yellow plot, and wave-height maps from a run. |
 | `tools/storm_shapefiles.py`, `tools/zone_shapefiles.py` | Make the storm-track regions, then the zones `zones.yaml` uses. |
+| `tools/compare_zones.py` | Maps of the IBTrACS and MESACLIP storm regions and of both zone sets, in `shapefiles/plots/`. |
 | `tools/ww3_msh_to_esmf.py`, `tools/derecho_ww3_env.sh`, `tools/grid_inp_template` | Used by `stage.sh`: the coupler's mesh, the module environment, and the `ww3_grid` program and namelists (a link to `/glade/work/manishrv/ww3_mesh/tools/grid_inp_template`). |
 
 Data lives on `/glade/work` because each full-size mesh is ~180 MB and its staged files ~1 GB.
