@@ -21,8 +21,15 @@ versions tried so far. Each version is checked for node count, projected cost an
 | Zone | Spacing |
 |---|---|
 | All coasts | 7 km at the coastline |
-| US coasts | 5 km out to 100 km offshore, growing to 25 km by about 230 km offshore. Continental US, Alaska, Hawaii, Puerto Rico and the US Virgin Islands. |
+| US coasts | 5 km at the coast and over the continental shelf next to it (shallower than about 200 m). Spacing grows slowly across wide shelves (about 7 km at 100 km offshore) and faster over deep water, reaching 25 km about 150 km offshore. Islands that drop straight into deep water, such as Hawaii, get about 6–7 km at the shoreline. Continental US, Alaska, Hawaii, Puerto Rico and the US Virgin Islands. |
 | Tropical-cyclone regions | 12 km inside the region |
+
+**US coasts follow the shelf** (2026-12-07).
+
+Around Hawaii, all the water shallower than 200 m is within about 12 km of the shore. There the depth effects
+happen within a kilometre or two of the shore, which no global mesh resolves at 5 or 7 km. What a steep island
+needs in a global mesh is its size and shape, so that it blocks waves. MESACLIP's 0.25° winds don't resolve the
+channels between the islands either.
 
 ## Storm tracks
 
