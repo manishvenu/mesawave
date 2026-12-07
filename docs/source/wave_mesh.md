@@ -75,6 +75,16 @@ at 25 km, though the US coasts there keep 5 km. An earlier try with the MOAAP cy
 (`/glade/campaign/cesm/community/CESM-HR/MOAAP/Tracking`) was dropped: it covers one run, 2001–2020,
 with no wind speed, so its storms could not be filtered like IBTrACS's.
 
+**Why 12 km.** [Chen, Ginis & Hara (2018)](https://doi.org/10.3390/jmse6040116) ran WW3 with ST4
+physics on idealized tropical cyclones in deep water, on grids of 1/3°, 1/6° and 1/12° against a
+1/24° reference, with the same 1/24° winds on every grid. They recommend a resolution finer than 1/3°
+to get the maximum significant wave height within about 5%, and finer than 1/6° to get the pattern of
+a storm's waves within about 5%. They estimate that NOAA's operational hurricane wave model, at 1/10°,
+is within 5%. The 12 km regions (about 1/10°) meet both; the 25 km open ocean (about 1/5°) meets only
+the first. In WW3 the largest error in maximum wave height was 3.2–6.0% at 1/3°, 1.1–3.5% at 1/6° and
+0.1–1.7% at 1/12°, largest for small, fast storms (25 km radius of maximum wind, moving at 9 m/s).
+Their winds are far finer than MESACLIP's 0.25°, so the gain here is probably smaller.
+
 The regions are shapefiles made by
 [`okeanos_meshes/tools/storm_shapefiles.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/storm_shapefiles.py)
 (`--mesaclip` for MESACLIP's). The map is drawn by
