@@ -33,22 +33,52 @@ channels between the islands either.
 
 ## Storm tracks
 
-The tropical-cyclone regions come from observed storm tracks:
+The tropical-cyclone regions are made the same way from two sets of storm tracks, observed
+(IBTrACS) and MESACLIP's own:
 
-1. IBTrACS v04r01, seasons 1980–2024, keeping track points where a storm was tropical and at
-   tropical-storm strength (34 kt) or stronger.
-2. Places where at least 0.5 such storms a year pass within 300 km.
+1. Track points at tropical-storm strength (34 kt, 17.5 m/s) or stronger.
+2. Places where at least 0.5 such storms a year pass within 300 km. North Atlantic storms are
+   counted apart from the rest.
 3. About 100 km of margin all round, to allow for tracks shifting poleward.
 4. Cut at 1,000 km from the coast in the North Atlantic and 500 km elsewhere.
-5. Outlines smoothed so the mesh generator can handle them: 11 regions, 50.6 million km².
+5. Outlines smoothed so the mesh generator can handle them.
 
-**Observed tracks, not MESACLIP's own** (2026-12-07). The waves are forced by MESACLIP's winds, so
-its own storms were a candidate. A cyclone tracker (MOAAP) has been run on CESM-HR output for
-2001–2020 (`/glade/campaign/cesm/community/CESM-HR/MOAAP/Tracking`). Its storms do not match the
-observed ones: it finds storms across the South Atlantic, where IBTrACS has almost none.
+| | IBTrACS (`v0.1.0`) | MESACLIP (`v0.1.1`) |
+|---|---|---|
+| Tracks | IBTrACS v04r01, 1980–2024, points where the storm was tropical | The 10-member CESM-HR historical ensemble, storms starting 1950–2005 (560 member-years), from [Fu et al.](https://doi.org/10.21203/rs.3.rs-7369582/v1) ([tracks](https://doi.org/10.6084/m9.figshare.29903654)) |
+| Storms a year, global / North Atlantic | 87 / 13.3 | 95 / 5.3 |
+| Regions | 11, 50.6 million km² | 14, 58.3 million km² |
+
+Fu et al. tracked the storms with TempestExtremes on 6-hourly output. A storm is a sea-level
+pressure low with a warm core that lasts at least 3 days, travels at least 8°, forms between 10° and
+40° latitude, and reaches 17.5 m/s at least once. The preprint is not peer reviewed.
+
+![Where the IBTrACS and MESACLIP storm regions agree](images/storm_regions_ibtracs_vs_mesaclip.png)
+
+The two agree on 38.5 million km². Only IBTrACS covers the Gulf of Mexico, the Caribbean and the
+tropical Atlantic (12.1 million km²). Only MESACLIP reaches past Japan to the Aleutians, further into
+the Arabian Sea and the southern Indian Ocean, and along the Coral Sea and north of New Zealand
+(19.7 million km²).
+
+**MESACLIP has half the observed North Atlantic storms**, and 3 to 9 times fewer in the Gulf and the
+Caribbean. The MESACLIP team's own comparison shows the same: North Atlantic 6.2 storms a year in
+CESM-HR against 12.4 observed, while CESM-HR has more storms worldwide (104 against 82; Chang et al.
+2020, shown on slide 8 of the
+[MESACLIP talk at the February 2026 CESM AMWG meeting](https://www.cesm.ucar.edu/sites/default/files/2026-02/2026-cesm-amwg-castruccio.pdf)).
+Fu et al.'s preprint does not compare basins. Lowering the threshold does not bring the Gulf back:
+at 0.2 storms a year, half the Gulf and a third of the Caribbean are in the region. Fu et al.'s 3-day
+minimum explains little of it either.
+
+**MESACLIP's own storms, for now** (2026-12-07). The waves are forced by MESACLIP's winds, so the
+12 km goes where MESACLIP's storms are. The cost is the Gulf and the Caribbean: their open water stays
+at 25 km, though the US coasts there keep 5 km. An earlier try with the MOAAP cyclone tracker
+(`/glade/campaign/cesm/community/CESM-HR/MOAAP/Tracking`) was dropped: it covers one run, 2001–2020,
+with no wind speed, so its storms could not be filtered like IBTrACS's.
 
 The regions are shapefiles made by
-[`okeanos_meshes/tools/storm_shapefiles.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/storm_shapefiles.py).
+[`okeanos_meshes/tools/storm_shapefiles.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/storm_shapefiles.py)
+(`--mesaclip` for MESACLIP's). The map is drawn by
+[`okeanos_meshes/tools/compare_zones.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/compare_zones.py).
 
 ## How okeanos_mesh is set up
 
@@ -66,7 +96,9 @@ coast inside the storm-track regions, and another lost the 12 km storm-track reg
 boxes. So the US boxes are cut along the storm-track regions, by
 [`okeanos_meshes/tools/zone_shapefiles.py`](https://github.com/manishvenu/mesawave/blob/main/okeanos_meshes/tools/zone_shapefiles.py):
 US coasts outside the regions get 5–25 km, US coasts inside them 5–12 km, and the rest of the
-regions 12 km.
+regions 12 km. MESACLIP's regions reach the Aleutians, so there the Alaska boxes are cut the same way.
+The zones for okeanos_mesh are listed in `okeanos_meshes/shapefiles/zones.yaml` (IBTrACS) and
+`zones_mesaclip.yaml` (MESACLIP).
 
 ## Versions
 
@@ -82,7 +114,7 @@ differ: the one mesh built from `v0.02` has 7% more nodes than its estimate.
 | `v0.04` | Smoothed storm-track outlines; no seamount refinement | 2.17M | 120k | 109% |
 | `v0.05` | Spacing grows faster away from coasts and islands; US coasts at 5 km (continental US, Hawaii, Alaska; not yet the Caribbean) | 1.31M | 73k | 66% |
 | `v0.1.0` | Storm-track regions from IBTrACS (above), with the zones cut so none overlap; US coasts follow the shelf (adds Puerto Rico and the US Virgin Islands); all coasts at 10 km. At the edge of the storm-track regions, spacing jumps from 12 to 25 km within 10–20 km | 1.35M | 75k | 68% |
-| `v0.1.1` | For comparison, storm-track regions from MESACLIP's own tracks: 20 regions, 27.4 million km², with almost no refinement in the western North Pacific, Bay of Bengal or Coral Sea, and some in the South Atlantic. Spacing ramps from 12 to 25 km over about 100 km outside the regions | 1.22M | 68k | 62% |
+| `v0.1.1` | As `v0.1.0`, with storm-track regions from MESACLIP's own storms (above): the open Gulf of Mexico and Caribbean go back to 25 km, and the region reaches the Aleutians. The same sharp 12-to-25 km edge as `v0.1.0` | 1.39M | 77k | 70% |
 
 For comparison, Ali's `wu025r004` has 1.67M nodes (93k core-hours projected the same way) and the
 earlier in-house `wu025r005` 1.29M (71k measured).
