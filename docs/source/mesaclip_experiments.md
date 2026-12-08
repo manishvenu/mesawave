@@ -63,6 +63,64 @@ non-contiguous time slices.
   d651009/b.e13.BRCP85C5.ne120_t12.cesm-ihesp-hires1.0.46-2006-2100.010/
 ```
 
+## WW3 settings to change before the production runs
+
+These differ between the September 2000 test cases (`~/croc_cases/mesaclip_ww3_v010_sep2000`) and
+what the runs need. WW3 code links are to CROCODILE-CESM/WW3 at the commit pinned for these docs.
+The grid template is `/glade/work/manishrv/ww3_mesh/tools/grid_inp_template/`; a change there
+reaches a case only after the mesh is restaged (`okeanos_meshes/analyze.sh`), which rebuilds
+`mod_def.ww3`.
+
+1. **Calendar.**
+   - Now: CESM runs `CALENDAR = NO_LEAP`. `mod_def.ww3` has WW3's default calendar,
+     `CALTYPE = 'standard'` ([w3gridmd.F90:2785](ww3src:src/w3gridmd.F90#L2785)), which has leap
+     years ([w3timemd.F90:541](ww3src:src/w3timemd.F90#L541)).
+   - Why it matters: the cap sets the start and end of each WW3 call from the driver's dates
+     ([1222](ww3src:src/wav_comp_nuopc.F90#L1222), [1246](ww3src:src/wav_comp_nuopc.F90#L1246)).
+     So in a leap year the one-hour coupling step from 28 Feb 23Z to 1 Mar 00Z is 25 hours to WW3,
+     with the same wind field at both ends ([549–550](ww3:L549-L550)).
+   - Change: add `CALTYPE = '365_day'` to `&MISC` in the template's `namelists.nml`. CESM's own
+     `wgx3v7` sets it (`inputdata/wav/ww3/grid_inp.wgx3v7.260527/ww3_grid.inp`, line 35).
+2. **Duplicate and unused namelist groups** in the template's `namelists.nml`:
+   - `&SIN4` is on lines 2 and 57. WW3 reads the first group of a name and returns
+     ([w3gridmd.F90:7316–7514](ww3src:src/w3gridmd.F90#L7316-L7514)). Both set `BETAMAX = 1.33`.
+     Delete line 57, so `BETAMAX` is set in one place before any tuning.
+   - `&SLN1` (line 1) and `&REF1` (line 56) are the settings of the `LN1` and `REF1` switches. The
+     build has `SEED` and `REF0` instead ([CMakeLists.txt:45](ww3src:src/CMakeLists.txt#L45)).
+     Delete both.
+3. **Timesteps.** The template's `ww3_grid.nml` has 300 s (lines 30–33). The cases set 600 s in
+   `user_nl_ww3` (`dtmax`, `dtcfl`, `dtcfli`, `dtmin`; `wav_in` has `dtmax = 600.`). Put 600 s in
+   the template, or keep those four lines in every case.
+4. **The coupler's wave aux file.**
+   - Now: `histaux_wav2med_file1_enabled` is `.true.` by default for CESM with WW3
+     ([CMEPS `namelist_definition_drv.xml`:2109–2117](https://github.com/ESCOMP/CMEPS/blob/cmeps1.1.62/cime_config/namelist_definition_drv.xml#L2109-L2117)).
+     WW3 reads it ([wav_comp_nuopc.F90:451–457](ww3src:src/wav_comp_nuopc.F90#L451-L457)), and with
+     it set, partitions the spectra at the end of every call
+     ([w3wavemd.F90:2452–2456](ww3src:src/w3wavemd.F90#L2452-L2456)). The mediator writes a daily
+     `cpl.hx.ww3`: 582 MB per day in the test.
+   - Change: `histaux_wav2med_file1_enabled = .false.` in `user_nl_cpl`.
+5. **Gridded output.**
+   - The proposal asks for 22 variables every 3 hours: 7 integrated parameters (significant wave
+     height, peak frequency, mean direction, directional spread, and mean, zero-crossing and energy
+     periods) and 5 variables for each of the 3 leading wave systems.
+   - The test cases write 21 fields every 6 hours (`type_percent_field_percent_list` in
+     `user_nl_ww3`), including the full frequency spectrum `EF`.
+   - Change: set the field list to the proposal's variables and `history_n = 3`.
+   - The mediator's `cpl.hi` follows the same `history_option` and `history_n`: WW3 reads them at
+     [wav_comp_nuopc.F90:1459–1473](ww3src:src/wav_comp_nuopc.F90#L1459-L1473), the mediator at
+     [`med_phases_history_mod.F90`:205–208](https://github.com/ESCOMP/CMEPS/blob/cmeps1.1.62/mediator/med_phases_history_mod.F90#L205-L208).
+     So 3-hourly WW3 output also writes a `cpl.hi` every 3 hours (2.18 GB each in the test).
+     Turning `cpl.hi` off on its own needs a code change.
+6. **Station spectra.**
+   - The proposal asks for full spectra every 3 hours at about 5,000 virtual stations.
+   - The test cases have point output off (`date%point%stride = "0"` in `wav_in`), and the list is
+     Ali Abdolali's 638 points.
+   - Change: a 5,000-station list and `date%point%stride = "10800"`. Point output in CESM needs
+     manishvenu/WW3#1 and manishvenu/WW3_interface#1.
+7. **Spectral bins: no change.** The model runs 50 frequencies × 36 directions from 0.035 Hz
+   (`ww3_grid.nml`, lines 9–12). The proposal keeps that and regrids the stored station spectra to
+   36 frequencies × 24 directions.
+
 ## Case names
 
 ```
